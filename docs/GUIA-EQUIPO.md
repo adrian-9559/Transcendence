@@ -10,8 +10,9 @@ Repo padre: `git@github.com:adrian-9559/Transcendence.git`
 ```bash
 git pull && git submodule update --remote --merge   # actualizar todo
 cd backend   # o cd frontend  →  todo el trabajo se hace AQUÍ dentro
-git checkout -b feat/mi-cambio
-# ... editar, commit, push, PR en el repo hijo ...
+git checkout develop && git pull
+git checkout <apartado>   # p. ej. test, autenticacion (ver docs/USO.md del hijo)
+# ... editar, commit, push, PR del apartado → develop → main en el repo hijo ...
 cd .. && git add backend && git commit -m "chore: update backend pointer" && git push
 ```
 
@@ -62,19 +63,23 @@ git diff                # muestra los punteros (SHA antiguo -> nuevo)
 ## 4. Crear una feature (flujo completo)
 
 Todo el código se escribe **dentro** del hijo. El padre nunca contiene código.
+Cada hijo usa su propio mapa de ramas (`main` ← `develop` ← apartados);
+el detalle del backend está en su
+[docs/USO.md](https://github.com/adrian-9559/Transcendence-backend/blob/main/docs/USO.md).
 
 ```bash
 cd backend                      # o cd frontend
-git checkout main && git pull   # parte siempre de un main limpio (evita detached HEAD)
-git checkout -b feat/chat-privado
+git checkout develop && git pull
+git checkout <apartado>         # p. ej. autenticacion; o crea el tuyo desde develop
 # ... editar ...
 git add -A
 git commit -m "feat: mensajes privados entre usuarios"
-git push -u origin feat/chat-privado
+git push
 ```
 
-Luego en GitHub: PR de `feat/chat-privado` → `main` **del repo hijo**
-(`Transcendence-backend`, no el padre). Tras el merge:
+Luego en GitHub: PR del apartado → `develop` **del repo hijo**, y cuando
+`develop` integra lo previsto, PR de `develop` → `main` del hijo
+(`Transcendence-backend`, no el padre). Tras el merge a `main`:
 
 ```bash
 cd backend && git checkout main && git pull && cd ..  # tu hijo ya tiene el merge
@@ -91,8 +96,8 @@ Nada en tu rama. Solo actualiza (§3) y sigue:
 git pull && git submodule update --remote --merge
 ```
 
-Si tu rama de feature es anterior al merge, rehazla sobre el nuevo `main`
-del hijo (`cd backend && git checkout feat/mia && git merge main` o `rebase`).
+Si tu rama de apartado es anterior al merge, rehazla sobre el nuevo `develop`
+del hijo (`cd backend && git checkout autenticacion && git merge develop` o `rebase`).
 
 ## 6. Dónde va cada cosa
 
