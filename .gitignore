@@ -28,3 +28,12 @@ Thumbs.db
 
 # Docker
 .docker/
+# Volúmenes locales de BD (datos de postgres, nunca commitear)
+postgres-data/
+pgdata/
+db-data/
+
+# Cachés y temporales
+.turbo/
+*.tmp
+*~
