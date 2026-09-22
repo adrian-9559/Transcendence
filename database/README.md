@@ -1,14 +1,22 @@
 # database/ — carpeta simple (no es submódulo)
 
-Vive en el repo padre porque solo contiene schema y migraciones.
+La base de datos de Transcendence es **Supabase gestionado**
+(proyecto `trascendence`, Postgres 17), no un Postgres local.
+Por eso esta carpeta no contiene un schema activo: vive en el repo padre
+para documentar y versionar lo relacionado con datos.
 
-## Cómo usar
+## Estado actual
 
-- Edita `init.sql` para el schema inicial.
-- Migraciones futuras: `001_descripcion.sql`, `002_...`, aplicadas en orden numérico.
-- Nunca guardes credenciales aquí: usa `.env` (ignorado por git) y documenta
-  las variables en un `.env.example` cuando exista el stack.
+- Proyecto Supabase `trascendence` creado y conectado desde el backend
+  (ver `backend/docs/USO.md` §5: `SupabaseService`, env vars, `GET /health`).
+- Aún **sin tablas**: el schema llegará en su propia rama con migraciones
+  y políticas RLS desde el primer día.
 
-## Cuando haya docker-compose
+## Cómo evolucionará
 
-El servicio `postgres` montará este `init.sql` en `/docker-entrypoint-initdb.d/`.
+- Tablas y RLS se gestionan en Supabase (Dashboard o migraciones
+  `supabase db`), no con un `init.sql` local.
+- `init.sql` queda como placeholder solo por si algún día se añade un
+  Postgres local para desarrollo; hoy no se usa.
+- Nunca guardes credenciales aquí: las keys viven en el `.env` del backend
+  (ignorado por git) y se documentan en `backend/.env.example`.

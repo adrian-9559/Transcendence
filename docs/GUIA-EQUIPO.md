@@ -88,6 +88,13 @@ git commit -m "chore: update backend pointer"
 git push                                               # publica el puntero
 ```
 
+### Checklist de release (develop → main del hijo)
+
+1. En el hijo, `develop` al día y suite verde (`npm run test:cov`, e2e).
+2. Merge a `main` (con `--no-ff` para dejar marca de release) y push.
+3. En el padre: `git add <hijo>`, commit `chore: update <hijo> pointer`, push.
+4. Avisar al equipo: `git pull && git submodule update --remote --merge`.
+
 ## 5. Mi compañero mergeó algo, ¿qué hago?
 
 Nada en tu rama. Solo actualiza (§3) y sigue:
