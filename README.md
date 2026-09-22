@@ -1,4 +1,4 @@
-# Transcendence — Monorepo con submódulos (privado)
+# Transcendence
 
 Repo padre que orquesta el proyecto en equipo. El código vive en los submódulos;
 aquí solo hay orquestación (`docker-compose.yml`), BD (`database/`) y punteros Git.

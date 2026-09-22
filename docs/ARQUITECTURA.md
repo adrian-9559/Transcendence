@@ -1,4 +1,6 @@
-# Arquitectura de repositorios — por qué varios repos
+# Arquitectura de repositorios
+
+## ¿Por qué varios repos?
 
 Documento de decisión para el equipo. Explica por qué Transcendence no es
 un único repositorio con tres carpetas, qué alternativas se descartaron
