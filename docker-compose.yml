@@ -1,0 +1,6 @@
+# Placeholder: stack aún sin definir.
+# Cuando el equipo elija backend/frontend/BD, añadir aquí los 3 servicios:
+#   backend   -> build: ./backend
+#   frontend  -> build: ./frontend
+#   postgres  -> image: postgres:15 + ./database/init.sql
+name: transcendence
