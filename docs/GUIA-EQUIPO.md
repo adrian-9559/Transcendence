@@ -1,70 +1,136 @@
-# Guía de equipo — submódulos de Transcendence
+# Guía de equipo — uso de los submódulos
 
-Cómo clonar, trabajar a diario y no romper los punteros de los submódulos.
+El **porqué** de esta organización está en [ARQUITECTURA.md](ARQUITECTURA.md).
+Aquí solo el **cómo**: comandos para clonar, trabajar y no romper nada.
+
 Repo padre: `git@github.com:adrian-9559/Transcendence.git`
 
-## 1. Requisitos
+## 0. Chuleta rápida (el 95 % de los días)
 
-- `git >= 2.30`, `docker`, acceso SSH a GitHub (clave en Settings > SSH keys).
-- Permiso de colaborador en los 3 repos privados.
+```bash
+git pull && git submodule update --remote --merge   # actualizar todo
+cd backend   # o cd frontend  →  todo el trabajo se hace AQUÍ dentro
+git checkout -b feat/mi-cambio
+# ... editar, commit, push, PR en el repo hijo ...
+cd .. && git add backend && git commit -m "chore: update backend pointer" && git push
+```
 
-## 2. Clonado correcto (obligatorio)
+> Regla de oro: **1º commit + push en el HIJO, 2º commit del puntero en el PADRE.**
+
+## 1. Requisitos y acceso
+
+- `git >= 2.30`, `docker`.
+- Clave SSH en GitHub (Settings > SSH and GPG keys) — las URLs son SSH.
+  Compruébalo con `ssh -T git@github.com` (debe saludarte por tu usuario).
+- Ser colaborador en los 3 repos privados (`Transcendence`,
+  `Transcendence-backend`, `Transcendence-frontend`).
+
+## 2. Clonar y verificar
 
 ```bash
 git clone --recurse-submodules git@github.com:adrian-9559/Transcendence.git
 cd Transcendence
+git submodule status
 ```
 
-Si ya clonaste SIN la flag y ves `backend/` o `frontend/` vacíos:
+`git submodule status` debe mostrar los dos hijos **sin guion inicial** y con
+su SHA, p. ej. ` 82b01a4... backend (heads/main)`. Si ves un `-` delante o las
+carpetas están vacías, ejecuta:
 
 ```bash
 git submodule update --init --recursive
 ```
 
-## 3. Ciclo de trabajo diario
+## 3. Actualizar cada día (antes de empezar)
 
 ```bash
-# 1. Actualizar padre + hijos
-git pull
-git submodule update --remote --merge
-
-# 2. Trabajar DENTRO del hijo, nunca código en la raíz
-cd backend   # o cd frontend
-git checkout -b feat/mi-cambio
-# ... editar ...
-git add -A && git commit -m "feat: mi cambio" && git push -u origin feat/mi-cambio
-# abrir PR en GitHub del repo hijo, merge a main
-
-# 3. Volver al padre y actualizar el puntero
-cd ..
-git add backend   # registra el nuevo commit del hijo
-git commit -m "chore: update backend pointer"
-git push
+git pull                              # trae el padre (punteros + database/ + docs)
+git submodule update --remote --merge # trae lo último de main en cada hijo
 ```
 
-## 4. Regla de oro
+Qué hace cada línea: la primera actualiza el "manifiesto" (a qué commits
+apuntan backend/frontend); la segunda mueve cada hijo a su último `main`
+remoto fusionándolo con tu copia local.
 
-> **1º commit + push en el HIJO, 2º commit del puntero en el PADRE.**
-> Si publicas el padre sin haber pusheado el hijo, el equipo verá un puntero roto
-> (error `error: no such commit` al hacer `submodule update`).
+Para ver **qué cambió** en los hijos sin entrar en ellos:
 
-## 5. Dónde va cada cosa
+```bash
+git submodule summary   # commits nuevos por hijo desde tu último pull
+git diff                # muestra los punteros (SHA antiguo -> nuevo)
+```
 
-- `backend/` → solo código backend. Nada de frontend ni SQL suelto.
-- `frontend/` → solo código frontend.
-- `database/` → `init.sql` y migraciones `NNN_descripcion.sql`. No guardar credenciales.
-- Raíz → `docker-compose.yml`, `.gitignore`, docs. Sin stack definido aún:
-  cuando se elija, el compose levantará `backend + frontend + postgres`.
+## 4. Crear una feature (flujo completo)
 
-## 6. Errores comunes
+Todo el código se escribe **dentro** del hijo. El padre nunca contiene código.
+
+```bash
+cd backend                      # o cd frontend
+git checkout main && git pull   # parte siempre de un main limpio (evita detached HEAD)
+git checkout -b feat/chat-privado
+# ... editar ...
+git add -A
+git commit -m "feat: mensajes privados entre usuarios"
+git push -u origin feat/chat-privado
+```
+
+Luego en GitHub: PR de `feat/chat-privado` → `main` **del repo hijo**
+(`Transcendence-backend`, no el padre). Tras el merge:
+
+```bash
+cd backend && git checkout main && git pull && cd ..  # tu hijo ya tiene el merge
+git add backend                                        # registra el nuevo puntero
+git commit -m "chore: update backend pointer"
+git push                                               # publica el puntero
+```
+
+## 5. Mi compañero mergeó algo, ¿qué hago?
+
+Nada en tu rama. Solo actualiza (§3) y sigue:
+
+```bash
+git pull && git submodule update --remote --merge
+```
+
+Si tu rama de feature es anterior al merge, rehazla sobre el nuevo `main`
+del hijo (`cd backend && git checkout feat/mia && git merge main` o `rebase`).
+
+## 6. Dónde va cada cosa
+
+- `backend/` → solo backend. Nada de frontend ni SQL suelto.
+- `frontend/` → solo frontend.
+- `database/` → `init.sql` y migraciones `NNN_descripcion.sql`. Sin credenciales;
+  usa `.env` (ignorado) y documenta variables en `.env.example` cuando haya stack.
+- Raíz → `docker-compose.yml`, `.gitignore`, `docs/`. **No se crean ramas de
+  feature en el padre**: solo punteros, infra y documentación.
+
+## 7. Convención de commits
+
+- Hijos: `feat:`, `fix:`, `docs:`, `refactor:`, `test:`, `chore:` en minúsculas
+  e imperativo ("add", no "added").
+- Padre: `chore: update <backend|frontend> pointer` para punteros;
+  `docs:`, `chore:` para infra/documentación.
+
+## 8. Comandos útiles
+
+```bash
+git submodule status                  # estado de los punteros
+git submodule summary                 # qué hay de nuevo en cada hijo
+git submodule foreach 'git log --oneline -3'
+git submodule foreach 'git status --short'
+git -C backend log --oneline -5       # historial de un hijo sin entrar
+```
+
+## 9. Errores comunes
 
 | Síntoma | Causa | Solución |
 |---|---|---|
 | `backend/` vacío tras clonar | faltó `--recurse-submodules` | `git submodule update --init --recursive` |
-| `no such commit <sha> in submodule` | se pusheó el padre sin pushear el hijo | entrar al hijo, `git push`, luego reintentar |
-| Cambios "desaparecen" en `git status` del padre | se editó dentro del hijo | commitear dentro del hijo primero (§3) |
-| `HEAD detached` dentro de `backend/` | `submodule update` deja detached | `cd backend && git checkout main && git pull` |
-| `remote origin already exists` | el `remote add` ya se hizo antes | saltarlo e ir directo al `push` |
+| `no such commit <sha> in submodule` | se publicó el padre sin pushear el hijo | entrar al hijo, `git push`, reintentar |
+| Cambios "desaparecen" en `git status` del padre | se editó dentro del hijo sin commitear allí | commitear + pushear en el hijo primero (§4) |
+| `HEAD detached` dentro de `backend/` | `submodule update` deja detached | `cd backend && git checkout main && git pull` antes de ramificar |
+| `remote origin already exists` | el `remote add` ya se hizo | saltarlo, ir directo al `push` |
+| Quiero deshacer el puntero publicado | commit de puntero erróneo en el padre | `git revert HEAD && git push` (nunca reescribas `main` publicado) |
+| Cloné el repo dentro de sí mismo | `git clone` ejecutado en la carpeta equivocada | borrar la carpeta anidada; debe quedar fuera de `Transcendence/` |
 
 ## Anexo: setup inicial (ya realizado, solo referencia)
 
