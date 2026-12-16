@@ -1,6 +1,111 @@
-# Placeholder: stack aún sin definir.
-# Cuando el equipo elija backend/frontend/BD, añadir aquí los 3 servicios:
-#   backend   -> build: ./backend
-#   frontend  -> build: ./frontend
-#   postgres  -> image: postgres:15 + ./database/init.sql
 name: transcendence
+
+# Stack local híbrido (ver .env.example):
+#   postgres  -> Postgres 17 local para Drizzle (SUPABASE_DB_URL apunta aquí en Docker).
+#   backend   -> Express 5 (puerto 3000). Auth sigue contra Supabase Cloud.
+#   frontend  -> Next.js 16 (puerto 5500).
+#
+# Las migraciones Drizzle se aplican al arrancar el backend con DB_SYNC=true.
+
+services:
+  postgres:
+    image: postgres:17-alpine
+    container_name: transcendence-postgres
+    restart: unless-stopped
+    env_file:
+      - path: .env
+        required: false
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-transcendence}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-transcendence}
+      POSTGRES_DB: ${POSTGRES_DB:-transcendence}
+    ports:
+      - "5432:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER:-transcendence} -d $${POSTGRES_DB:-transcendence}"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+      start_period: 10s
+    networks:
+      - app
+
+  backend:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    container_name: transcendence-backend
+    restart: unless-stopped
+    env_file:
+      - path: .env
+        required: false
+    environment:
+      NODE_ENV: production
+      PORT: 3000
+      # En Docker la BD de Drizzle es SIEMPRE el postgres local,
+      # aunque el .env traiga la URL del pooler de Supabase para dev.
+      SUPABASE_DB_URL: postgresql://${POSTGRES_USER:-transcendence}:${POSTGRES_PASSWORD:-transcendence}@postgres:5432/${POSTGRES_DB:-transcendence}
+      DB_SYNC: "true"
+      SUPABASE_URL: ${SUPABASE_URL}
+      SUPABASE_ANON_KEY: ${SUPABASE_ANON_KEY}
+      SUPABASE_SERVICE_ROLE_KEY: ${SUPABASE_SERVICE_ROLE_KEY:-}
+      CORS_ORIGIN: ${CORS_ORIGIN:-http://localhost:5500}
+      FRONTEND_URL: ${FRONTEND_URL:-http://localhost:5500}
+    ports:
+      - "3000:3000"
+    depends_on:
+      postgres:
+        condition: service_healthy
+    healthcheck:
+      # /health es liveness (200 aunque Supabase caiga): no reinicia por el proveedor.
+      test: ["CMD-SHELL", "wget --no-verbose --tries=1 --spider http://localhost:3000/health || exit 1"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 30s
+    networks:
+      - app
+
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+      args:
+        NEXT_PUBLIC_API_URL: ${NEXT_PUBLIC_API_URL:-http://localhost:3000}
+        NEXT_PUBLIC_SITE_URL: ${NEXT_PUBLIC_SITE_URL:-http://localhost:5500}
+        NEXT_PUBLIC_GOOGLE_CLIENT_ID: ${NEXT_PUBLIC_GOOGLE_CLIENT_ID:-}
+    container_name: transcendence-frontend
+    restart: unless-stopped
+    env_file:
+      - path: .env
+        required: false
+    environment:
+      NODE_ENV: production
+      PORT: 5500
+      SESSION_SECRET: ${SESSION_SECRET}
+      NEXT_PUBLIC_API_URL: ${NEXT_PUBLIC_API_URL:-http://localhost:3000}
+      NEXT_PUBLIC_SITE_URL: ${NEXT_PUBLIC_SITE_URL:-http://localhost:5500}
+      NEXT_PUBLIC_GOOGLE_CLIENT_ID: ${NEXT_PUBLIC_GOOGLE_CLIENT_ID:-}
+    ports:
+      - "5500:5500"
+    depends_on:
+      backend:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD-SHELL", "wget --no-verbose --tries=1 --spider http://localhost:5500/ || exit 1"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      start_period: 60s
+    networks:
+      - app
+
+volumes:
+  pgdata:
+    name: transcendence-pgdata
+
+networks:
+  app:
+    name: transcendence-app

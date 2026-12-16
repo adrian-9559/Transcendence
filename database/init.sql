@@ -1,4 +1,11 @@
--- Placeholder database/init.sql — stack aún sin definir.
--- Añadir aquí el schema inicial cuando el equipo lo decida.
--- Convención futura: migraciones como 001_descripcion.sql, 002_..., aplicadas en orden.
+-- Transcendence: init del Postgres LOCAL en Docker.
+--
+-- El schema real NO vive aquí: lo crean las migraciones Drizzle del backend
+-- (backend/drizzle/*.sql, aplicadas al arrancar con DB_SYNC=true).
+-- Este archivo solo asegura que la BD/rol del .env existan cuando se usa
+-- un volumen vacío y deja constancia de la convención de migraciones:
+--   backend/drizzle/XXXX_nombre.sql (generadas con `npm run db:generate`).
+--
+-- La imagen oficial postgres:17 ya crea usuario/BD con POSTGRES_USER/
+-- POSTGRES_PASSWORD/POSTGRES_DB, así que aquí no hace falta nada más.
 SELECT 1;

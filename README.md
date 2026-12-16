@@ -11,6 +11,24 @@ aquí solo hay orquestación (`docker-compose.yml`), BD (`database/`) y punteros
 | `frontend/` | `git@github.com:adrian-9559/Transcendence-frontend.git` | SPA, vistas, estilos   |
 | `database/` | *(carpeta simple, no es repo)*                      | `init.sql`, migraciones|
 
+## Despliegue local con Docker
+
+Modelo híbrido: Postgres local en Docker para los datos (migraciones
+Drizzle) + Supabase Cloud solo para Auth. Requiere Docker y un `.env`.
+
+```bash
+cp .env.example .env   # rellenar SUPABASE_* y SESSION_SECRET (openssl rand -base64 32)
+make                   # build + up: frontend :5500, backend :3000, postgres :5432
+make logs              # ver arranques (migraciones: "X migration(s) applied")
+make down              # parar sin borrar datos
+make fclean            # borrado total (incluye BD local, pide SI)
+make re                # clean + all
+```
+
+Sin `SESSION_SECRET` o keys de Supabase, `make` falla con mensaje claro
+(`make check-env`). El `SUPABASE_DB_URL` del `.env` de desarrollo se ignora
+en Docker: el compose apunta siempre al postgres local.
+
 ## Documentación
 
 - **[docs/GUIA-EQUIPO.md](docs/GUIA-EQUIPO.md)** — operativa diaria: clonar,

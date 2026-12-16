@@ -35,6 +35,7 @@ Thumbs.db
 postgres-data/
 pgdata/
 db-data/
+data/
 
 # Cachés y temporales
 .turbo/
