@@ -26,6 +26,9 @@ Thumbs.db
 .idea/
 *.swp
 
+# Asistente de código Serena (memoria local del editor)
+.serena/
+
 # Docker
 .docker/
 # Volúmenes locales de BD (datos de postgres, nunca commitear)
