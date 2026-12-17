@@ -7,8 +7,8 @@ aquí solo hay orquestación (`docker-compose.yml`), BD (`database/`) y punteros
 
 | Carpeta     | Repo GitHub (privado)                              | Contenido              |
 |-------------|-----------------------------------------------------|------------------------|
-| `backend/`  | `git@github.com:adrian-9559/Transcendence-backend.git`  | API, juego, chat, auth |
-| `frontend/` | `git@github.com:adrian-9559/Transcendence-frontend.git` | SPA, vistas, estilos   |
+| `backend/`  | `git@github.com:adrian-9559/Transcendence-backend.git`  | API, juego, chat, auth, carrera WS |
+| `frontend/` | `git@github.com:adrian-9559/Transcendence-frontend.git` | SPA, vistas, estilos, juego Unity  |
 | `database/` | *(carpeta simple, no es repo)*                      | `init.sql`, migraciones|
 
 ## Despliegue local con Docker
@@ -31,6 +31,10 @@ en Docker: el compose apunta siempre al postgres local.
 
 ## Documentación
 
+- **[frontend/docs/MULTIPLAYER.md](frontend/docs/MULTIPLAYER.md)** — la
+  carrera online (RACE): dos pilotos sin registrarse o con cuenta,
+  aleatorio con sesión creada por el servidor, protocolo WebSocket,
+  árbitro, logros ACH-010…013 y solución de problemas.
 - **[docs/GUIA-EQUIPO.md](docs/GUIA-EQUIPO.md)** — operativa diaria: clonar,
   actualizar, crear features, errores comunes. Léela antes de tu primer `commit`.
 - **[docs/ARQUITECTURA.md](docs/ARQUITECTURA.md)** — por qué varios repositorios,
