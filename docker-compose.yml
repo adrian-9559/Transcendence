@@ -88,6 +88,9 @@ services:
     environment:
       NODE_ENV: production
       PORT: 5500
+      # Solo servidor (rutas Next → backend por la red interna); la
+      # pública NEXT_PUBLIC_API_URL sigue siendo la del navegador.
+      BACKEND_API_URL: http://backend:3000
       SESSION_SECRET: ${SESSION_SECRET}
       NEXT_PUBLIC_API_URL: ${NEXT_PUBLIC_API_URL:-http://localhost:3000}
       NEXT_PUBLIC_SITE_URL: ${NEXT_PUBLIC_SITE_URL:-http://localhost:5500}

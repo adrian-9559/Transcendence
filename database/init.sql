@@ -104,3 +104,20 @@ drop event trigger if exists trg_local_auth_stub_attach;
 create event trigger trg_local_auth_stub_attach
 	on ddl_command_end
 	execute function public.local_auth_stub_attach();
+
+-- Privilegios como en Supabase: allí authenticated/service_role los
+-- traen por defectos de la plataforma; en un postgres vainilla hay
+-- que darlos (si no, el ranking con service_role da 42501). Los
+-- DEFAULT PRIVILEGES cubren las tablas que crean las migraciones
+-- después de este init.
+grant usage on schema public to authenticated, service_role;
+grant all on all tables in schema public to service_role;
+grant select, insert, update, delete on all tables in schema public to authenticated;
+-- (Sin FOR ROLE: el rol que crea las tablas al migrar es el mismo
+-- superusuario que ejecuta este init.)
+alter default privileges in schema public
+	grant all on tables to service_role;
+alter default privileges in schema public
+	grant select, insert, update, delete on tables to authenticated;
+alter default privileges in schema public
+	grant usage, select on sequences to authenticated, service_role;
