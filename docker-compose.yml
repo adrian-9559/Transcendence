@@ -23,6 +23,10 @@ services:
       - "5432:5432"
     volumes:
       - pgdata:/var/lib/postgresql/data
+      # Stub de auth (roles + auth.users + auth.uid()) para que las
+      # migraciones de Supabase apliquen en un postgres vainilla.
+      # Solo corre al inicializar un volumen nuevo. Ver database/init.sql.
+      - ./database/init.sql:/docker-entrypoint-initdb.d/01-auth-stub.sql:ro
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER:-transcendence} -d $${POSTGRES_DB:-transcendence}"]
       interval: 5s

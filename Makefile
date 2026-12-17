@@ -27,6 +27,7 @@ all: check-docker check-env
 	@echo "  frontend -> http://localhost:5500"
 	@echo "  backend  -> http://localhost:3000  (/health)"
 	@echo "  postgres -> localhost:5432"
+	@echo "  carrera multijugador -> http://localhost:5500/game (RACE, con o sin cuenta)"
 	@echo ""
 	@echo "Sigue los arranques con: make logs"
 
