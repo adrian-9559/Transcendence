@@ -110,8 +110,10 @@ del hijo (`cd backend && git checkout autenticacion && git merge develop` o `reb
 
 - `backend/` → solo backend. Nada de frontend ni SQL suelto.
 - `frontend/` → solo frontend.
-- `database/` → `init.sql` y migraciones `NNN_descripcion.sql`. Sin credenciales;
-  usa `.env` (ignorado) y documenta variables en `.env.example` cuando haya stack.
+- `database/` → `init.sql` (stub local de auth para el Postgres de
+  Docker; las migraciones viven en `backend/drizzle/`). Sin
+  credenciales; usa `.env` (ignorado) y documenta variables en
+  `.env.example`.
 - Raíz → `docker-compose.yml`, `.gitignore`, `docs/`. **No se crean ramas de
   feature en el padre**: solo punteros, infra y documentación.
 

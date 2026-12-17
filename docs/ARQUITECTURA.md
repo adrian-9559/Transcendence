@@ -109,9 +109,19 @@ contenido). No hay callejones sin salida.
 - Versionar = mover punteros. Una "release" del proyecto es un commit del
   padre con los tres punteros fijados y probados juntos.
 
-## 8. Evolución prevista (cuando haya stack)
+## 8. Estado y evolución
 
-1. Scaffolding dentro de cada hijo (el stack que elija el equipo).
-2. `docker-compose.yml` del padre con `backend + frontend + postgres`.
-3. Protección de `main` en los 3 repos + `CODEOWNERS` por área.
-4. Workflows de CI por hijo; el padre valida que el conjunto levanta.
+Hecho:
+
+1. Scaffolding completo en cada hijo (Next 16 + Unity WebGL en el
+   frontend; Express 5 + Drizzle/Supabase en el backend).
+2. `docker-compose.yml` + `Makefile` en el padre con los tres servicios
+   (postgres local híbrido: datos en Docker, Auth en Supabase Cloud).
+3. Despliegue continuo: Vercel (frontend) y Render (backend) desde
+   `main` de cada hijo; Supabase Cloud como BD/Auth de producción.
+
+Pendiente:
+
+4. Protección de `main` en los 3 repos + `CODEOWNERS` por área.
+5. Workflows de CI por hijo; el padre ya valida que el conjunto levanta
+   con `make`.
