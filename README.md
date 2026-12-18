@@ -1,162 +1,237 @@
-# Transcendence
+*This project has been created as part of the 42 curriculum by idiaz-ca, adiescr, agarcia, simgarci.*
 
-**Lunar Lander** en clave arcade vectorial, con web completa alrededor: portada recreativa, login, dos modos de juego (ENDLESS y una **carrera multijugador online**), perfil, logros, ranking, chat y ajustes de tema.
+# Lunar Lander — Transcendence
 
-Este es el **repo padre**: orquesta el proyecto en equipo. El código vive en dos submódulos con repo propio (`backend/` y `frontend/`); aquí solo hay orquestación (`docker-compose.yml`, `Makefile`), la carpeta `database/` y los punteros Git que fijan qué versión de cada hijo va junta.
+## Description
+
+**Lunar Lander (Transcendence)** is a vector-arcade lunar lander game with a complete web application around it: arcade landing page, login, two game modes (**ENDLESS** solo and a **real-time online RACE**), pilot profile, achievements, leaderboard, match history, friends and real-time chat, theme/accessibility settings, and accessible Privacy Policy / Terms of Service pages.
+
+This repository is the **parent repo**: it orchestrates the team project. The code lives in two submodule repositories (`backend/` and `frontend/`); here there is only orchestration (`docker-compose.yml`, `Makefile`), the `database/` folder and the Git pointers that pin which version of each child ships together.
 
 ```
                          ┌─────────────────────────────────────────────┐
-  navegador ───────────► │ frontend (Next.js 16)  :5500                 │
-                         │  web + Unity WebGL embebido + puente WS     │
+  browser ─────────────► │ frontend (Next.js 16)  :5500                │
+                         │  web + embedded Unity WebGL + WS bridge     │
                          └──────────────┬──────────────────────────────┘
-                                        │ HTTP (Bearer, vía rutas Next)
+                                        │ HTTP (Bearer, via Next routes)
                          ┌──────────────▼──────────────────────────────┐
                          │ backend (Express 5 + TS)  :3000             │
-                         │  API, auth, chat WS, carrera WS (árbitro)   │
+                         │  API, auth, chat WS, race WS (referee)      │
                          └──────┬──────────────────────┬───────────────┘
                                 │                      │
                      Drizzle    │                      │  Auth (JWT)
-                     (datos)    ▼                      ▼
+                     (data)     ▼                      ▼
                          ┌──────────────┐    ┌──────────────────┐
                          │ Postgres 17  │    │ Supabase Cloud   │
-                         │ local/Prod   │    │ Auth + BD prod   │
+                         │ local / Prod │    │ Auth + prod DB   │
                          └──────────────┘    └──────────────────┘
 ```
 
-## Repos
+Key features:
 
-| Carpeta | Repo GitHub (privado) | Qué hay dentro |
+- **ENDLESS mode**: land on an ever-higher surface with one fuel tank; procedural infinite terrain generated in chunks (`TerrainGenerator` in Unity).
+- **RACE mode**: two pilots race on the *same* terrain (shared seed) in real time over WebSockets — room by 6-character code with friends or random queue matchmaking (the server creates the session), rematch with the same rival, and spectate live races by code. Landing clean scores; exploding is a direct defeat if the rival landed well; both exploding is a draw. Guests without an account play fully with a visible name and an ephemeral per-tab identity (nothing is saved for them). Race achievements ACH-010…013 (played, won, clean landings, draws) are fed by the server referee when each room closes.
+- Accounts with profile page, editable name/email, generated avatar or uploaded photo, friends with live presence, and direct/group chat.
+- Achievements with tiers, player level, global leaderboard with filters, and a paginated match history (`/matches`).
+- Interface in **Spanish, English and French** with a global language switcher, 8 neon theme accents, accessibility settings (reduced motion), and accessible Privacy Policy / Terms of Service pages (EN/ES/FR).
+
+### Repos
+
+| Folder | GitHub repo | Contents |
 |---|---|---|
-| `backend/` | `git@github.com:adrian-9559/Transcendence-backend.git` | API REST + WebSockets (chat y carrera), auth, logros, ranking, migraciones Drizzle |
-| `frontend/` | `git@github.com:adrian-9559/Transcendence-frontend.git` | Web Next.js 16 (SPA, SSR, Server Actions), juego Unity WebGL (`game/MoonLander`), build servido en `public/unity/` |
-| `database/` | *(carpeta simple, no es repo)* | `init.sql`: stub local de auth para el Postgres de Docker (ver [Docker](#despliegue-local-con-docker)) |
+| `backend/` | `adrian-9559/Transcendence-backend` (private) | REST API + WebSockets (chat and race), auth, achievements, leaderboard, Drizzle migrations |
+| `frontend/` | `adrian-9559/Transcendence-frontend` (private) | Next.js 16 web (SSR, Server Actions), embedded Unity WebGL game (`game/MoonLander`), build served from `public/unity/` |
+| `database/` | plain folder, not a repo | `init.sql`: local auth stub for the Docker Postgres (see Docker deployment below) |
 
-Cada hijo es un repo completo y desplegable por separado (Vercel/Render); el padre solo los ata en una versión concreta para que el conjunto funcione.
+Each child is a complete, separately deployable repo (Vercel/Render); the parent only pins concrete versions so the whole set works.
 
-## Correrlo en local
+## Team Information
 
-Requisitos: **Node 24** y, para la vía Docker, **Docker** (Docker Desktop, Colima o equivalente con el plugin compose).
+| Login | Role(s) | Responsibilities |
+|---|---|---|
+| `agarcia` | Product Owner + Developer | Product vision, feature prioritization, and the web frontend (with `idiaz-ca`): screens, components and styles |
+| `idiaz-ca` | Project Manager / Scrum Master + Developer | Team coordination, task tracking, and the web frontend (with `agarcia`) |
+| `adiescr` | Technical Lead / Architect + Developer | Architecture and technical decisions; backend and database: API, auth, Drizzle/Supabase, WebSocket servers, deployment |
+| `simgarci` | Developer | The whole game: Unity WebGL Lunar Lander (terrain, ship and rival, controls, RACE client inside Unity) |
 
-### Opción A — Todo con Docker (recomendada para probar el conjunto)
+All team members are also developers: everyone implements features, joins code reviews and tests their work.
+
+## Project Management
+
+- Work is tracked with **GitHub** (repositories, branches and pull requests; the frontend and backend are independent repos integrated here as submodules).
+- Communication through **WhatsApp** and **Slack**, plus regular team syncs to plan, review progress and unblock each other.
+- Code reviews: important changes are reviewed by at least one other member before merging, and the backend keeps an 80% test-coverage gate.
+- Branch/submodule model: each child follows **`main` ← `develop` ← feature branch** (`feature/…`, `fix/…`). The parent has no working branches: first commit and push in the child (branch → `develop` → `main`), then commit the new submodule pointer in the parent. Daily update: `git pull && git submodule update --remote --merge`. Full detail in [`docs/GUIA-EQUIPO.md`](docs/GUIA-EQUIPO.md); rationale in [`docs/ARQUITECTURA.md`](docs/ARQUITECTURA.md).
+
+## Instructions
+
+### Prerequisites
+
+- **Node 24** and, for the Docker path, **Docker** (Docker Desktop, Colima or equivalent with the compose plugin)
+
+### Option A — Everything with Docker (recommended to try the whole set)
 
 ```bash
-git submodule update --init --recursive   # si acabas de clonar
-cp .env.example .env                      # rellenar SUPABASE_* y SESSION_SECRET
-make                                      # build + up de los 3 servicios
+git submodule update --init --recursive   # right after cloning
+cp .env.example .env                      # fill in SUPABASE_* and SESSION_SECRET
+make                                      # build + up of the 3 services
 ```
 
-| Servicio | URL |
+| Service | URL |
 |---|---|
-| Frontend | <http://localhost:5500> |
-| Backend (API + WebSockets) | <http://localhost:3000> (`/health` para comprobar) |
-| Postgres local | `localhost:5432` |
+| Frontend | http://localhost:5500 |
+| Backend (API + WebSockets) | http://localhost:3000 (`/health` to check) |
+| Local Postgres | `localhost:5432` |
 
 ```bash
-make logs          # arranque y migraciones ("X migration(s) applied")
-make down          # parar conservando la BD
-make clean         # parar y borrar contenedores/red (conserva la BD)
-make fclean        # borrado TOTAL con confirmación (volúmenes incluidos: la BD local se pierde)
+make logs          # startup and migrations ("X migration(s) applied")
+make down          # stop, keeping the database
+make clean         # stop and remove containers/network (keeps the database)
+make fclean        # TOTAL wipe with confirmation (volumes included: local DB is lost)
 make re            # clean + all
-make help          # todos los objetivos
+make help          # all targets
 ```
 
-Modelo **híbrido** (ver `.env.example`): los datos van al Postgres local en Docker (migraciones Drizzle al arrancar vía `DB_SYNC=true`), pero la **Auth sigue en Supabase Cloud** (login/JWT/correos) — hacen falta las claves del proyecto en el `.env`. Sin `SESSION_SECRET` o sin claves, `make check-env` falla antes de levantar nada con un mensaje claro. El `SUPABASE_DB_URL` de desarrollo local se ignora dentro de Docker: el compose fija siempre el Postgres del contenedor.
+**Hybrid model** (see root `.env.example`): data goes to the local Postgres in Docker (Drizzle migrations applied at startup via `DB_SYNC=true`), but **Auth stays on Supabase Cloud** (real login/JWT/emails) — the project keys in `.env` are required. Without `SESSION_SECRET` or keys, `make check-env` fails before starting anything with a clear message. The local-dev `SUPABASE_DB_URL` is ignored inside Docker: compose always pins the container Postgres.
 
-> El Postgres de Docker es un Postgres *vainilla* y las migraciones asumen el esquema `auth` de Supabase. Por eso el servicio monta `database/init.sql` en el entrypoint: crea roles, `auth.users`, `auth.uid()` y los privilegios por defecto **solo la primera vez** que se crea el volumen. Si vienes de un volumen anterior a ese stub, recrea con `make fclean`.
+> The Docker Postgres is a *vanilla* Postgres and the migrations assume Supabase's `auth` schema. That is why the service mounts `database/init.sql` in the entrypoint: it creates roles, `auth.users`, `auth.uid()` and default privileges **only the first time** the volume is created. Coming from a volume predating that stub, recreate with `make fclean`.
 
-### Opción B — Sin Docker (desarrollo día a día)
+### Option B — Without Docker (day-to-day development)
 
-Dos procesos, cada uno con su `.env` (ver el `.env.example` de cada repo):
+Two processes, each with its own `.env` (see each repo's `.env.example`):
 
 ```bash
-# terminal 1 — backend (puerto 3000)
+# terminal 1 — backend (port 3000)
 cd backend && npm install && npm run start:dev
 
-# terminal 2 — frontend (puerto 5500, http://localhost:5500)
+# terminal 2 — frontend (port 5500, http://localhost:5500)
 cd frontend && npm install && npm run dev
 ```
 
-El frontend necesita `SESSION_SECRET` (suya, `openssl rand -base64 32`) y `NEXT_PUBLIC_API_URL=http://localhost:3000`; sin sesión también se puede jugar (ENDLESS y carrera como invitado), pero el login y los logros exigen cuenta.
+The frontend needs its own `SESSION_SECRET` (`openssl rand -base64 32`) and `NEXT_PUBLIC_API_URL=http://localhost:3000`. Without an account you can still play (ENDLESS and race as guest), but login and achievements require an account.
 
-## El juego y los modos
+Backend `.env` essentials: `SUPABASE_URL`, `SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY`, `SUPABASE_DB_URL` (see `backend/.env.example`). Frontend `.env.local` essentials: `SESSION_SECRET`, `NEXT_PUBLIC_API_URL`, `NEXT_PUBLIC_GOOGLE_CLIENT_ID` (for Google sign-in), `NEXT_PUBLIC_SITE_URL`.
 
-- **ENDLESS** — un descenso, un tanque: aterrizar suma y el siguiente baja desde más alto. El terreno es procedural e infinito por trozos (`TerrainGenerator` en Unity).
-- **RACE (multijugador)** — carrera online de 2 pilotos sobre **el mismo terreno** (misma semilla): aterrizar limpio suma; **explotar es derrota directa** si el rival aterrizó bien; si los dos explotan, empate. Se entra **con amigos** (sala con código de 6) o en **aleatorio** (el servidor empareja y crea la sesión), y **sin registrarse**: el invitado juega con un nombre visible y una identidad efímera de pestaña.
-- Logros de carrera **ACH-010…013** (jugar, ganar, aterrizar limpio, empatar), alimentados por el árbitro del servidor al cerrar cada sala.
+### Environment variables (root, for Docker)
 
-La guía específica de la carrera —reglas, invitados, protocolo WebSocket frame a frame, Unity, logros y problemas típicos— está en **[`frontend/docs/MULTIPLAYER.md`](frontend/docs/MULTIPLAYER.md)**. El juego Unity (scripts, builds WebGL, puente web) se documenta en [`frontend/docs/UNITY.md`](frontend/docs/UNITY.md).
+See [`.env.example`](.env.example) (copy to `.env`, never commit):
 
-## Despliegue (producción)
-
-| Pieza | Dónde | Cómo |
-|---|---|---|
-| Frontend | **Vercel** | Despliegue automático desde `main` de `Transcendence-frontend` |
-| Backend | **Render** | Desde `main` de `Transcendence-backend` |
-| Auth + BD de producción | **Supabase Cloud** (proyecto `trascendence`, Postgres 17) | Auth gestionada; el catálogo de logros va sembrado en su tabla `achievements` |
-
-Notas que conviene no olvidar:
-
-- El WebGL va **precompilado y versionado** en `frontend/public/unity/moonlander/Build/`; al recompilar Unity hay que copiar los artefactos ahí y subir `GAME_BUILD_VERSION` en `unity-game.tsx` (si no, la caché sirve el build viejo). Receta completa en [`frontend/docs/UNITY.md`](frontend/docs/UNITY.md) §9–10.
-- Las migraciones Drizzle de producción se aplican aparte (`DB_SYNC=false` en Render es solo informativo): antes de desplegar código que las necesite, hay que correrlas contra la BD de Supabase.
-- La cookie de sesión es `httpOnly` y del dominio de Vercel; por eso el navegador **nunca** llama al backend directamente: pasa por las rutas Next (`/api/*`), que son quienes llevan el token.
-
-## Modelo de ramas y submódulos
-
-Cada hijo lleva su propio mapa: **`main` ← `develop` ← rama de apartado** (`feature/…`, `fix/…`). El padre no tiene ramas de trabajo: primero se commitea y pushea en el hijo (apartado → `develop` → `main`), y después se commitea en el padre el nuevo puntero del submódulo.
-
-```bash
-# actualizarlo todo al empezar el día
-git pull && git submodule update --remote --merge
-```
-
-El detalle completo (clonar, features, PRs, checklist de release, errores comunes) está en **[`docs/GUIA-EQUIPO.md`](docs/GUIA-EQUIPO.md)** — léela antes de tu primer `commit` en el padre. El *porqué* de trabajar con varios repos, las alternativas descartadas y los costes de los submódulos están en [`docs/ARQUITECTURA.md`](docs/ARQUITECTURA.md).
-
-## Variables de entorno (raíz, para Docker)
-
-Ver [`.env.example`](.env.example) (copiar a `.env`, nunca commitear). En resumen:
-
-| Variable | Para qué |
+| Variable | Purpose |
 |---|---|
-| `POSTGRES_USER/PASSWORD/DB` | Credenciales del Postgres local de Docker |
-| `SUPABASE_URL` · `SUPABASE_ANON_KEY` | Auth en la nube (login real incluso en local) |
-| `SUPABASE_SERVICE_ROLE_KEY` | Opcional pero recomendada: sin ella, borrado de cuenta, búsqueda y enriquecimiento responden 500 |
-| `SESSION_SECRET` | Cifrar la cookie de sesión del frontend (**obligatoria**) |
-| `NEXT_PUBLIC_API_URL` | Backend visto desde el navegador (`http://localhost:3000` en local) |
-| `CORS_ORIGIN` · `FRONTEND_URL` | Orígenes permitidos y enlaces de recuperación en el backend |
+| `POSTGRES_USER/PASSWORD/DB` | Local Docker Postgres credentials |
+| `SUPABASE_URL` · `SUPABASE_ANON_KEY` | Cloud auth (real login even locally) |
+| `SUPABASE_SERVICE_ROLE_KEY` | Optional but recommended: without it account deletion, user search and enrichment respond 500 |
+| `SESSION_SECRET` | Encrypts the frontend session cookie (**required**) |
+| `NEXT_PUBLIC_API_URL` | Backend as seen from the browser (`http://localhost:3000` locally) |
+| `CORS_ORIGIN` · `FRONTEND_URL` | Allowed origins and password-recovery links in the backend |
 
-Los `.env` de desarrollo de cada hijo están documentados en su propio `.env.example` (`backend/.env.example`, `frontend/.env.example`).
+### Playing a race
 
-## Documentación
+Open `/game` in two browsers (accounts or guests), choose **RACE**, create a room and share its 6-character code (or use the random queue). A third browser can spectate with that code. Guests play fully but nothing is saved for them.
 
-**Este repo (padre):**
+### Production
 
-- [`docs/GUIA-EQUIPO.md`](docs/GUIA-EQUIPO.md) — operativa diaria con submódulos.
-- [`docs/ARQUITECTURA.md`](docs/ARQUITECTURA.md) — por qué varios repos y evolución prevista.
-- [`docs/specs/`](docs/specs/) — spec de diseño de la carrera multijugador ([`2026-12-17-race-multiplayer-design.md`](docs/specs/2026-12-17-race-multiplayer-design.md)).
+| Piece | Where | How |
+|---|---|---|
+| Frontend | **Vercel** | Automatic deployment from `main` of `Transcendence-frontend` |
+| Backend | **Render** | From `main` of `Transcendence-backend` (`https://transcendence-backend-6pzf.onrender.com`, HTTPS/WSS) |
+| Production Auth + DB | **Supabase Cloud** (project `trascendence`, Postgres 17) | Managed auth; the achievements catalog is seeded in its `achievements` table |
 
-**Frontend** (guía general en [`frontend/README.md`](frontend/README.md), con mapa visual y capturas):
+Notes worth remembering:
 
-- [`frontend/docs/MULTIPLAYER.md`](frontend/docs/MULTIPLAYER.md) — carrera online: reglas, invitados, protocolo, logros.
-- [`frontend/docs/UNITY.md`](frontend/docs/UNITY.md) — el módulo de juego: scripts, builds, flujo de partidas.
-- [`frontend/docs/LOGROS.md`](frontend/docs/LOGROS.md) — catálogo de logros en la BD, umbrales y semilla.
-- [`frontend/docs/USO.md`](frontend/docs/USO.md) — arrancar en local, fallos de login, ramas y commits.
-- [`frontend/docs/I18N.md`](frontend/docs/I18N.md) — traducciones ES/EN/FR: cómo funciona, cómo añadir claves y archivos utilizados.
+- The WebGL build is **precompiled and versioned** in `frontend/public/unity/moonlander/Build/`; after recompiling Unity, copy the artifacts there and bump `GAME_BUILD_VERSION` in `unity-game.tsx` (otherwise the cache serves the old build). Full recipe in [`frontend/docs/UNITY.md`](frontend/docs/UNITY.md) §9–10.
+- Production Drizzle migrations are applied separately (`DB_SYNC=false` on Render is informative only): before deploying code that needs them, run them against the Supabase DB.
+- The session cookie is `httpOnly` on the Vercel domain; that is why the browser **never** calls the backend directly: it goes through the Next routes (`/api/*`), which carry the token.
 
-**Backend** (referencia completa en [`backend/docs/API.md`](backend/docs/API.md)):
+## Technical Stack
 
-- [`backend/docs/CHAT.md`](backend/docs/CHAT.md), [`backend/docs/AUTH.md`](backend/docs/AUTH.md), [`backend/docs/SUPABASE.md`](backend/docs/SUPABASE.md), [`backend/docs/ORM.md`](backend/docs/ORM.md), [`backend/docs/TESTS.md`](backend/docs/TESTS.md), [`backend/docs/DEPLOY.md`](backend/docs/DEPLOY.md) — subsistemas y despliegue.
-- [`backend/docs/Routes-API.md`](backend/docs/Routes-API.md) — rutas de un vistazo.
+- **Frontend**: Next.js 16 (App Router, SSR, Server Actions, server-side API bridge), React 19, TypeScript, Tailwind CSS 4, custom pixel fonts and icon set.
+- **Backend**: Express 5 + TypeScript, Zod validation on every form/route, Helmet + CORS, `ws` for WebSockets.
+- **Database**: Supabase Postgres managed with **Drizzle ORM** — chosen for a typed schema/migrations while keeping Supabase Auth and Row Level Security. Locally (Docker) data lives in a vanilla Postgres 17 with an `auth` stub (`database/init.sql`) while Auth stays on Supabase Cloud; in production both data and auth live on Supabase Cloud (Postgres 17).
+- **Game**: Unity 6000 WebGL build embedded in Next; the web and Unity talk through an events/`SendMessage` bridge, and the server arbitrates races (shared terrain seed, authoritative landings, ready/GO handshake).
+- **Justification**: the browser never calls the backend directly (except the WebSocket) — Next server routes hold the httpOnly session cookie and attach the Bearer token, so credentials never reach client JS.
 
-## Comandos útiles del padre
+## Database Schema
 
-```bash
-make            # levanta todo (build + up)
-make build      # solo construye las imágenes
-make ps         # estado de los servicios
-make logs       # logs en vivo (logs-backend / logs-frontend / logs-db)
-make update     # submódulos a la última de su rama
-make down       # parar (conserva la BD)
-make fclean     # borrado total (pide SI; la BD local se pierde)
-make re         # clean + all
-make help       # ayuda completa
-```
+| Table | Key fields | Relations |
+|---|---|---|
+| `profiles` | user id, display name, avatar (generated or photo URL), theme, level | 1–1 with Supabase `auth.users` |
+| `friendships` | requester, addressee, status (`pending`/`accepted`) | user ↔ user |
+| `groups` | name, creator | has many members/messages |
+| `group_members` | group, user | group ↔ user (M:N) |
+| `messages` | sender, group (nullable for DMs), body, sent-at | belongs to group/user |
+| `achievements` | code (PK), title, description, tiers, unit, scope, mode, metric | catalog (seeded) |
+| `achievement_progress` | user + code (PK), value | user ↔ achievement |
+| `matches` | user, mode (`landing`/`race`), score, speeds, distance, fuel, outcome, time | belongs to user |
+
+## Features List
+
+- Landing page and boot sequence; sign-in/register (email+password, Google, guest), password recovery (web) — *agarcia, idiaz-ca*
+- ENDLESS solo game (Unity), in-game key rebinding and touch controls — *simgarci*
+- RACE multiplayer: game in Unity (`simgarci`), race referee/rooms/queue/rematch server (`adiescr`), race menu in the web (`agarcia, idiaz-ca`), race achievements (backend, `adiescr`)
+- Profile editing, avatar upload/generated avatar, friends with presence, chat DMs and groups with persistence (frontend) — *agarcia, idiaz-ca*; chat server and persistence (backend) — *adiescr*
+- Achievements page, leaderboard with filters/pagination, match history (frontend) — *agarcia, idiaz-ca*; achievement/match services (backend) — *adiescr*
+- Settings: 8 neon themes, reduced motion, language ES/EN/FR, account deletion (web) — *agarcia, idiaz-ca*
+- Privacy Policy and Terms of Service pages (EN/ES/FR) — *agarcia, idiaz-ca*
+
+## Modules
+
+Claimed total: **21 points** (14 required; the rest may count as bonus).
+
+| Module | Pts | Owner | How it is implemented / how to demo |
+|---|---|---|---|
+| Frameworks front + back (Major) | 2 | `agarcia, idiaz-ca` (front) + `adiescr` (back) | Next.js 16/React 19 + Express 5 |
+| WebSockets real-time (Major) | 2 | `adiescr` (servers) + `agarcia, idiaz-ca` (clients) | Chat gateway `/api/chat` and race gateway `/api/race` (`ws`), presence, relay at 4 Hz, reconnection backoff in the client |
+| User interaction (Major) | 2 | `adiescr` (backend) + `agarcia, idiaz-ca` (frontend) | Persistent DM/group chat, public profiles (`/api/users`), friends add/accept/remove + presence |
+| Standard user management (Major) | 2 | `adiescr` (backend) + `agarcia, idiaz-ca` (frontend) | `PATCH /api/auth/profile`, avatar upload (JPEG/PNG/WebP ≤ 2 MB) or generated default avatar, profile page, online status |
+| Web-based game (Major) | 2 | `simgarci` | Unity WebGL Lunar Lander: ENDLESS + RACE with clear win/lose rules |
+| Remote players (Major) | 2 | `simgarci` (game) + `adiescr` (server) | Two browsers/devices race in real time on a shared seed; server arbitrates landed/crash/disconnect/timeout; ready/GO handshake |
+| ORM (Minor) | 1 | `adiescr` | Drizzle ORM over Supabase Postgres |
+| Gamification (Minor) | 1 | `adiescr` (backend) + `agarcia, idiaz-ca` (frontend) | Achievements with tiers in DB + leaderboard + level from total score, all persistent with visual feedback |
+| Game statistics & match history (Minor) | 1 | `adiescr` (backend) + `agarcia, idiaz-ca` (frontend) | `/matches` and profile summary: played/landed counters, dated results paginated, level, leaderboard |
+| Spectator mode (Minor) | 1 | `agarcia, idiaz-ca` (web) + `simgarci` (in-game view) | Join a live race by code without a seat (`spectate`); receives start/rival/ended in real time |
+| Multiple languages (Minor) | 1 | `agarcia, idiaz-ca` | i18n system: 382 keys × ES/EN/FR (parity enforced by TypeScript), switcher in footer and Settings, cookie + localStorage persistence, legal pages and achievement texts translated. Demo: footer ES/EN/FR |
+| OAuth 2.0 Google (Minor) | 1 | `adiescr` (backend) + `agarcia, idiaz-ca` (button/UI) | Google Identity Services → `POST /api/auth/google` → Supabase `signInWithIdToken`. Requires `NEXT_PUBLIC_GOOGLE_CLIENT_ID` + Google provider enabled in Supabase |
+| Custom design system (Minor) | 1 | `agarcia, idiaz-ca` | 8 neon accent palettes, custom pixel typography and hand-made pixel icons, 40+ reusable components. Demo: change theme in Settings |
+| Advanced search (Minor) | 1 | `agarcia, idiaz-ca` | Achievements: text search + status filters + sorting. Leaderboard: mode/metric/period/scope filters + pagination |
+| Game customization (Minor) | 1 | `simgarci` (in-game) + `agarcia, idiaz-ca` (controls/themes in web) | Persistent key rebinding, touch-control modes, neon themes applied to the game HUD/result modal, procedural terrain; defaults always available |
+
+## Individual Contributions
+
+- **adiescr** (Technical Lead): backend and database — architecture and technical decisions, Express API and auth (Supabase), Drizzle schema/migrations and repositories, chat and race WebSocket servers (rooms, queue, referee, rematch), achievements/matches/leaderboard services, tests and Docker/deployment. Main challenge: a race referee that stays fair under latency, disconnects and cheating.
+- **agarcia** (Product Owner): product vision and prioritization, and — together with `idiaz-ca` — the entire web frontend: app screens and components (landing, sign-in, profile, social/chat, game menus, settings, legal pages), styles and design system.
+- **idiaz-ca** (Project Manager): team coordination and task tracking, and — together with `agarcia` — the entire web frontend: app screens and components (including achievements, leaderboard, match history and the ES/EN/FR language system in the web UI).
+- **simgarci** (Developer): the whole game in Unity WebGL — procedural terrain with shared-seed generation for races, lander physics and flight model, ENDLESS mode, asteroids/craters, the rival ship with layered turbine flame and pilot inclination, in-game controls (rebinding, touch) and the race client inside Unity (telemetry with thrust/angle, ready/GO handshake), plus the WebGL builds served by the web. Main challenge: rendering a remote rival faithfully from relayed telemetry while guaranteeing both clients generate the exact same terrain from the shared seed.
+
+## Resources
+
+**This repo (parent):**
+
+- [`docs/GUIA-EQUIPO.md`](docs/GUIA-EQUIPO.md) — daily submodule workflow.
+- [`docs/ARQUITECTURA.md`](docs/ARQUITECTURA.md) — why several repos, planned evolution.
+- [`docs/specs/`](docs/specs/) — race multiplayer design spec ([`2026-12-17-race-multiplayer-design.md`](docs/specs/2026-12-17-race-multiplayer-design.md)).
+
+**Frontend** (general guide in [`frontend/README.md`](frontend/README.md), with visual map and screenshots):
+
+- [`frontend/docs/MULTIPLAYER.md`](frontend/docs/MULTIPLAYER.md) — online race: rules, guests, WebSocket protocol, achievements.
+- [`frontend/docs/UNITY.md`](frontend/docs/UNITY.md) — the game module: scripts, builds, match flow.
+- [`frontend/docs/LOGROS.md`](frontend/docs/LOGROS.md) — achievements catalog in DB, thresholds and seeding.
+- [`frontend/docs/USO.md`](frontend/docs/USO.md) — local startup, login failures, branches and commits.
+- [`frontend/docs/I18N.md`](frontend/docs/I18N.md) — ES/EN/FR translations: how it works, how to add keys, files involved.
+
+**Backend** (full reference in [`backend/docs/API.md`](backend/docs/API.md)):
+
+- [`backend/docs/CHAT.md`](backend/docs/CHAT.md), [`backend/docs/AUTH.md`](backend/docs/AUTH.md), [`backend/docs/SUPABASE.md`](backend/docs/SUPABASE.md), [`backend/docs/ORM.md`](backend/docs/ORM.md), [`backend/docs/TESTS.md`](backend/docs/TESTS.md), [`backend/docs/DEPLOY.md`](backend/docs/DEPLOY.md) — subsystems and deployment.
+- [`backend/docs/Routes-API.md`](backend/docs/Routes-API.md) — routes at a glance.
+
+Classic references: Next.js and React documentation, Express, Drizzle ORM, Supabase (Auth/Postgres/RLS), MDN WebSockets and WebGL guides, Unity WebGL build documentation.
+
+**Use of AI**: OpenCode (Muse) and Muse were used as coding assistants for repetitive implementation, refactoring ideas, test scaffolding and documentation drafts (a small number of Git commits carry those identities). Every AI-assisted change was reviewed, understood, tested and is explainable by the team members who merged it; no module depends on code the team cannot explain.
+
+## Known Limitations
+
+- Race rooms and chat presence are in-memory on a single instance; restarting the backend ends live races (the server applies the disconnect rules).
+- If a socket drops mid-race the race ends with the referee's rules instead of resuming the same race; the client reconnects automatically after it.
+- Guests play races/chat-adjacent flows but save no stats or achievements.
+- The free Render tier sleeps after ~15 minutes without traffic, so the first request can take up to a minute to wake the backend.
+- Texts inside the Unity canvas are not translated; the whole web UI is.
