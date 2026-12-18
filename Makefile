@@ -17,11 +17,18 @@ COMPOSE_FILE := docker-compose.yml
 DATA_DIR := data
 
 .PHONY: all build up down start stop restart ps logs logs-backend logs-frontend logs-db \
-	check-env check-docker update clean fclean re help
+	check-env check-docker update clean fclean re help demo
 
 all: check-docker check-env
 	@mkdir -p $(DATA_DIR)
 	$(DOCKER_COMPOSE) -f $(COMPOSE_FILE) up --build -d
+	@echo ""
+	@echo "Esperando a que el backend responda..."
+	@for i in $$(seq 1 30); do \
+		if $(DOCKER_COMPOSE) -f $(COMPOSE_FILE) exec -T backend wget -q --spider http://localhost:3000/health >/dev/null 2>&1; then break; fi; \
+		sleep 2; \
+	done
+	@$(MAKE) --no-print-directory demo || echo "AVISO: no se pudo crear el usuario demo (revisa SUPABASE_SERVICE_ROLE_KEY en .env). El stack sigue arriba; puedes reintentarlo con: make demo"
 	@echo ""
 	@echo "Transcendence arriba:"
 	@echo "  frontend -> http://localhost:5500"
@@ -33,6 +40,10 @@ all: check-docker check-env
 
 # Alias explícito de `all` para quien venga de Inception.
 up: all
+
+# Crea (o restablece) el usuario demo en el proyecto de Supabase del .env.
+demo:
+	$(DOCKER_COMPOSE) -f $(COMPOSE_FILE) exec -T backend node scripts/create-demo-user.mjs
 
 build: check-docker
 	$(DOCKER_COMPOSE) -f $(COMPOSE_FILE) build
@@ -128,4 +139,5 @@ help:
 	@echo "  clean          down (conserva la BD)"
 	@echo "  fclean         borra TODO incluida la BD (pide SI)"
 	@echo "  re             clean + all"
+	@echo "  demo           crea/restablece el usuario demo de prueba"
 	@echo "  update         actualiza submódulos backend/frontend"

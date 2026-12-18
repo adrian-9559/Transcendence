@@ -89,12 +89,23 @@ make down          # stop, keeping the database
 make clean         # stop and remove containers/network (keeps the database)
 make fclean        # TOTAL wipe with confirmation (volumes included: local DB is lost)
 make re            # clean + all
+make demo          # create/reset the demo user (already run automatically by `make`)
 make help          # all targets
 ```
 
 **Hybrid model** (see root `.env.example`): data goes to the local Postgres in Docker (Drizzle migrations applied at startup via `DB_SYNC=true`), but **Auth stays on Supabase Cloud** (real login/JWT/emails) — the project keys in `.env` are required. Without `SESSION_SECRET` or keys, `make check-env` fails before starting anything with a clear message. The local-dev `SUPABASE_DB_URL` is ignored inside Docker: compose always pins the container Postgres.
 
 > The Docker Postgres is a *vanilla* Postgres and the migrations assume Supabase's `auth` schema. That is why the service mounts `database/init.sql` in the entrypoint: it creates roles, `auth.users`, `auth.uid()` and default privileges **only the first time** the volume is created. Coming from a volume predating that stub, recreate with `make fclean`.
+
+**Demo account:** `make` automatically creates (or resets) a demo user in the Supabase project pointed by your `.env`, so you can log in and try everything without registering:
+
+| Field | Value |
+|---|---|
+| Email | `demo@transcendence.dev` |
+| Password | `Demo42!2026` |
+| Display name | `Demo Pilot` |
+
+Sign in at http://localhost:5500/signin with those credentials. Re-running `make` (or `make demo`) is idempotent: an existing demo user just gets its password reset to the same value. Override the credentials with `DEMO_USER_EMAIL` / `DEMO_USER_PASSWORD` / `DEMO_USER_NAME` in the root `.env` (see [`.env.example`](.env.example)). With `SUPABASE_SERVICE_ROLE_KEY` set, the user is created already confirmed via the Admin API; without it, creation depends on the project's email-confirmation settings.
 
 ### Option B — Without Docker (day-to-day development)
 
@@ -120,7 +131,8 @@ See [`.env.example`](.env.example) (copy to `.env`, never commit):
 |---|---|
 | `POSTGRES_USER/PASSWORD/DB` | Local Docker Postgres credentials |
 | `SUPABASE_URL` · `SUPABASE_ANON_KEY` | Cloud auth (real login even locally) |
-| `SUPABASE_SERVICE_ROLE_KEY` | Optional but recommended: without it account deletion, user search and enrichment respond 500 |
+| `SUPABASE_SERVICE_ROLE_KEY` | Optional but recommended: without it account deletion, user search and enrichment respond 500; with it, `make` creates the demo user already confirmed |
+| `DEMO_USER_EMAIL/PASSWORD/NAME` | Optional overrides for the demo account that `make` creates (defaults in `.env.example`) |
 | `SESSION_SECRET` | Encrypts the frontend session cookie (**required**) |
 | `NEXT_PUBLIC_API_URL` | Backend as seen from the browser (`http://localhost:3000` locally) |
 | `CORS_ORIGIN` · `FRONTEND_URL` | Allowed origins and password-recovery links in the backend |
