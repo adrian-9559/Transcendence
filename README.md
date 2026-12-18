@@ -96,7 +96,7 @@ La guía específica de la carrera —reglas, invitados, protocolo WebSocket fra
 
 Notas que conviene no olvidar:
 
-- El WebGL va **precompilado y versionado** en `frontend/public/unity/moonlander/Build/`; al recompilar Unity hay que copiar los artefactos ahí y subir `GAME_BUILD_VERSION` en `unity-game.tsx` (si no, la caché sirve el build viejo). Receta completa en `frontend/docs/UNITY.md` §9–10.
+- El WebGL va **precompilado y versionado** en `frontend/public/unity/moonlander/Build/`; al recompilar Unity hay que copiar los artefactos ahí y subir `GAME_BUILD_VERSION` en `unity-game.tsx` (si no, la caché sirve el build viejo). Receta completa en [`frontend/docs/UNITY.md`](frontend/docs/UNITY.md) §9–10.
 - Las migraciones Drizzle de producción se aplican aparte (`DB_SYNC=false` en Render es solo informativo): antes de desplegar código que las necesite, hay que correrlas contra la BD de Supabase.
 - La cookie de sesión es `httpOnly` y del dominio de Vercel; por eso el navegador **nunca** llama al backend directamente: pasa por las rutas Next (`/api/*`), que son quienes llevan el token.
 
@@ -132,7 +132,7 @@ Los `.env` de desarrollo de cada hijo están documentados en su propio `.env.exa
 
 - [`docs/GUIA-EQUIPO.md`](docs/GUIA-EQUIPO.md) — operativa diaria con submódulos.
 - [`docs/ARQUITECTURA.md`](docs/ARQUITECTURA.md) — por qué varios repos y evolución prevista.
-- [`docs/specs/`](docs/specs/) — spec de diseño de la carrera multijugador (`2026-12-17-race-multiplayer-design.md`).
+- [`docs/specs/`](docs/specs/) — spec de diseño de la carrera multijugador ([`2026-12-17-race-multiplayer-design.md`](docs/specs/2026-12-17-race-multiplayer-design.md)).
 
 **Frontend** (guía general en [`frontend/README.md`](frontend/README.md), con mapa visual y capturas):
 
@@ -140,11 +140,12 @@ Los `.env` de desarrollo de cada hijo están documentados en su propio `.env.exa
 - [`frontend/docs/UNITY.md`](frontend/docs/UNITY.md) — el módulo de juego: scripts, builds, flujo de partidas.
 - [`frontend/docs/LOGROS.md`](frontend/docs/LOGROS.md) — catálogo de logros en la BD, umbrales y semilla.
 - [`frontend/docs/USO.md`](frontend/docs/USO.md) — arrancar en local, fallos de login, ramas y commits.
+- [`frontend/docs/I18N.md`](frontend/docs/I18N.md) — traducciones ES/EN/FR: cómo funciona, cómo añadir claves y archivos utilizados.
 
 **Backend** (referencia completa en [`backend/docs/API.md`](backend/docs/API.md)):
 
-- `backend/docs/CHAT.md`, `AUTH.md`, `SUPABASE.md`, `ORM.md`, `TESTS.md`, `DEPLOY.md` — subsistemas y despliegue.
-- `backend/docs/Routes-API.md` — rutas de un vistazo.
+- [`backend/docs/CHAT.md`](backend/docs/CHAT.md), [`backend/docs/AUTH.md`](backend/docs/AUTH.md), [`backend/docs/SUPABASE.md`](backend/docs/SUPABASE.md), [`backend/docs/ORM.md`](backend/docs/ORM.md), [`backend/docs/TESTS.md`](backend/docs/TESTS.md), [`backend/docs/DEPLOY.md`](backend/docs/DEPLOY.md) — subsistemas y despliegue.
+- [`backend/docs/Routes-API.md`](backend/docs/Routes-API.md) — rutas de un vistazo.
 
 ## Comandos útiles del padre
 
