@@ -164,6 +164,8 @@ Notes worth remembering:
 | `achievement_progress` | user + code (PK), value | user ↔ achievement |
 | `matches` | user, mode (`landing`/`race`), score, speeds, distance, fuel, outcome, time | belongs to user |
 
+Full database documentation lives in [`database/`](database/README.md) (index with the table map, the 0000–0006 migration table and the database rules): one ficha per table — [profiles](database/tablas/profiles.md), [friendships](database/tablas/friendships.md), [groups](database/tablas/groups.md), [group_members](database/tablas/group-members.md), [messages](database/tablas/messages.md), [achievements](database/tablas/achievements.md), [achievement_progress](database/tablas/achievement-progress.md), [matches](database/tablas/matches.md) — with columns, keys, RLS, who reads/writes and gotchas; plus the flows between tables: [auth & profile](database/flujos/auth-y-perfil.md), [matches → achievements → leaderboard](database/flujos/partidas-logros-ranking.md), [race](database/flujos/carrera.md) and [chat & friendships](database/flujos/chat-y-amistades.md).
+
 ## Features List
 
 - Landing page and boot sequence; sign-in/register (email+password, Google, guest), password recovery (web) — *agarcia, idiaz-ca*
@@ -211,6 +213,10 @@ Claimed total: **21 points** (14 required; the rest may count as bonus).
 - [`docs/ARQUITECTURA.md`](docs/ARQUITECTURA.md) — why several repos, planned evolution.
 - [`docs/specs/`](docs/specs/) — race multiplayer design spec ([`2026-12-17-race-multiplayer-design.md`](docs/specs/2026-12-17-race-multiplayer-design.md)).
 
+**Database** (parent repo):
+
+- [`database/README.md`](database/README.md) — index of the database documentation: table map, migration table (0000–0006) and database rules. Per-table fichas and cross-table flows are linked from [Database Schema](#database-schema) above ([`database/tablas/`](database/tablas/) and [`database/flujos/`](database/flujos/)).
+
 **Frontend** (general guide in [`frontend/README.md`](frontend/README.md), with visual map and screenshots):
 
 - [`frontend/docs/MULTIPLAYER.md`](frontend/docs/MULTIPLAYER.md) — online race: rules, guests, WebSocket protocol, achievements.
@@ -218,11 +224,15 @@ Claimed total: **21 points** (14 required; the rest may count as bonus).
 - [`frontend/docs/LOGROS.md`](frontend/docs/LOGROS.md) — achievements catalog in DB, thresholds and seeding.
 - [`frontend/docs/USO.md`](frontend/docs/USO.md) — local startup, login failures, branches and commits.
 - [`frontend/docs/I18N.md`](frontend/docs/I18N.md) — ES/EN/FR translations: how it works, how to add keys, files involved.
+- Historical backend-request plans (already implemented): [`frontend/docs/BACKEND-PEDIDO.md`](frontend/docs/BACKEND-PEDIDO.md), [`frontend/docs/BACKEND-PROFILE-PLAN.md`](frontend/docs/BACKEND-PROFILE-PLAN.md), [`frontend/docs/BACKEND-AVATAR-PHOTO-PLAN.md`](frontend/docs/BACKEND-AVATAR-PHOTO-PLAN.md), [`frontend/docs/BACKEND-LEVEL-PLAN.md`](frontend/docs/BACKEND-LEVEL-PLAN.md).
+- Tooling/agent notes: [`frontend/AGENTS.md`](frontend/AGENTS.md), [`frontend/CLAUDE.md`](frontend/CLAUDE.md).
 
-**Backend** (full reference in [`backend/docs/API.md`](backend/docs/API.md)):
+**Backend** (general guide in [`backend/README.md`](backend/README.md); full reference in [`backend/docs/API.md`](backend/docs/API.md); [`backend/docs/Routes-API.md`](backend/docs/Routes-API.md) — routes at a glance):
 
-- [`backend/docs/CHAT.md`](backend/docs/CHAT.md), [`backend/docs/AUTH.md`](backend/docs/AUTH.md), [`backend/docs/SUPABASE.md`](backend/docs/SUPABASE.md), [`backend/docs/ORM.md`](backend/docs/ORM.md), [`backend/docs/TESTS.md`](backend/docs/TESTS.md), [`backend/docs/DEPLOY.md`](backend/docs/DEPLOY.md) — subsystems and deployment.
-- [`backend/docs/Routes-API.md`](backend/docs/Routes-API.md) — routes at a glance.
+- Race & chat: [`backend/docs/RACE.md`](backend/docs/RACE.md) — race system (referee, guests, protocol, achievements); [`backend/docs/CHAT.md`](backend/docs/CHAT.md) — chat protocol, persistence and reconnection.
+- Auth & users: [`backend/docs/AUTH.md`](backend/docs/AUTH.md) — authentication flows; [`backend/docs/GOOGLE_AUTH.md`](backend/docs/GOOGLE_AUTH.md) — Google OAuth setup and flow; [`backend/docs/PASSWORD_RECOVERY.md`](backend/docs/PASSWORD_RECOVERY.md) — password recovery; [`backend/docs/PERFIL.md`](backend/docs/PERFIL.md) — profile configuration (name, email, theme, avatar, level).
+- Data: [`backend/docs/ORM.md`](backend/docs/ORM.md) — Drizzle layer, schema and migrations; [`backend/docs/SUPABASE.md`](backend/docs/SUPABASE.md) — Supabase connection and key policy; [`backend/docs/LEADERBOARD.md`](backend/docs/LEADERBOARD.md) — recording matches and reading the ranking with filters; [`backend/docs/ENV.md`](backend/docs/ENV.md) — environment variables; [`backend/docs/TECNOLOGIAS.md`](backend/docs/TECNOLOGIAS.md) — what each piece of the stack is and how it is used here.
+- Development & deployment: [`backend/docs/TESTS.md`](backend/docs/TESTS.md) — writing tests and pre-merge checklist; [`backend/docs/USO.md`](backend/docs/USO.md) — repo scope, branch map, PR flow and commit convention; [`backend/docs/DEPLOY.md`](backend/docs/DEPLOY.md) — deployment.
 
 Classic references: Next.js and React documentation, Express, Drizzle ORM, Supabase (Auth/Postgres/RLS), MDN WebSockets and WebGL guides, Unity WebGL build documentation.
 
