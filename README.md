@@ -10,12 +10,17 @@ This repository is the **parent repo**: it orchestrates the team project. The co
 
 ```
                          ┌─────────────────────────────────────────────┐
-  browser ─────────────► │ frontend (Next.js 16)  :5500                │
-                         │  web + embedded Unity WebGL + WS bridge     │
-                         └──────────────┬──────────────────────────────┘
-                                        │ HTTP (Bearer, via Next routes)
-                         ┌──────────────▼──────────────────────────────┐
-                         │ backend (Express 5 + TS)  :3000             │
+  browser ── HTTPS ──► │ proxy (nginx + TLS)  https://localhost:8443 │
+            (WSS)       │  /api/chat y /api/race → backend; resto → web│
+                         └──────┬───────────────────────┬──────────────┘
+                                │                       │ WSS → WS
+                         ┌──────▼──────────────────┐    │
+                         │ frontend (Next.js 16)   │    │
+                         │  web + Unity WebGL      │    │
+                         └──────┬──────────────────┘    │
+                                │ HTTP interno (Bearer) │
+                         ┌──────▼───────────────────────▼──────────────┐
+                         │ backend (Express 5 + TS)                    │
                          │  API, auth, chat WS, race WS (referee)      │
                          └──────┬──────────────────────┬───────────────┘
                                 │                      │
@@ -79,9 +84,11 @@ make                                      # build + up of the 3 services
 
 | Service | URL |
 |---|---|
-| Frontend | http://localhost:5500 |
-| Backend (API + WebSockets) | http://localhost:3000 (`/health` to check) |
-| Local Postgres | `localhost:5432` |
+| Web (HTTPS, single entry) | <https://localhost:8443> — self-signed cert: the browser warns the first time; "Advanced → Continue" |
+| Redirect | <http://localhost:8080> → https |
+| Local Postgres | `127.0.0.1:5432` (this machine only) |
+
+Frontend (5500) and backend (3000) are no longer published: only the proxy sees them, on Docker's internal network.
 
 ```bash
 make logs          # startup and migrations ("X migration(s) applied")
@@ -122,8 +129,7 @@ See [`.env.example`](.env.example) (copy to `.env`, never commit):
 | `SUPABASE_URL` · `SUPABASE_ANON_KEY` | Cloud auth (real login even locally) |
 | `SUPABASE_SERVICE_ROLE_KEY` | Optional but recommended: without it account deletion, user search and enrichment respond 500 |
 | `SESSION_SECRET` | Encrypts the frontend session cookie (**required**) |
-| `NEXT_PUBLIC_API_URL` | Backend as seen from the browser (`http://localhost:3000` locally) |
-| `CORS_ORIGIN` · `FRONTEND_URL` | Allowed origins and password-recovery links in the backend |
+| `NEXT_PUBLIC_API_URL` · `NEXT_PUBLIC_SITE_URL` · `CORS_ORIGIN` · `FRONTEND_URL` | In Docker the compose file pins them to `https://localhost:8443`; they are not read from `.env` |
 
 ### Playing a race
 

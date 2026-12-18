@@ -24,10 +24,11 @@ all: check-docker check-env
 	$(DOCKER_COMPOSE) -f $(COMPOSE_FILE) up --build -d
 	@echo ""
 	@echo "Transcendence arriba:"
-	@echo "  frontend -> http://localhost:5500"
-	@echo "  backend  -> http://localhost:3000  (/health)"
-	@echo "  postgres -> localhost:5432"
-	@echo "  carrera multijugador -> http://localhost:5500/game (RACE, con o sin cuenta)"
+	@echo "  web (HTTPS) -> https://localhost:8443"
+	@echo "                 (certificado autofirmado: acéptalo una vez en el navegador)"
+	@echo "  http://localhost:8080 redirige a https"
+	@echo "  postgres    -> 127.0.0.1:5432"
+	@echo "  carrera multijugador -> https://localhost:8443/game (RACE, con o sin cuenta)"
 	@echo ""
 	@echo "Sigue los arranques con: make logs"
 

@@ -1,11 +1,19 @@
 name: transcendence
 
 # Stack local híbrido (ver .env.example):
+#   proxy     -> nginx con TLS: ÚNICA entrada, https://localhost:8443
+#                (http://localhost:8080 redirige a https).
 #   postgres  -> Postgres 17 local para Drizzle (SUPABASE_DB_URL apunta aquí en Docker).
-#   backend   -> Express 5 (puerto 3000). Auth sigue contra Supabase Cloud.
-#   frontend  -> Next.js 16 (puerto 5500).
+#   backend   -> Express 5 (3000, solo red interna). Auth sigue contra Supabase Cloud.
+#   frontend  -> Next.js 16 (5500, solo red interna).
+#
+# Backend y frontend ya no se publican al host: todo pasa por el proxy, así
+# que el navegador solo habla HTTPS/WSS. La URL pública es fija (abajo) y no
+# se lee del .env: un .env viejo con http:// no puede romperla.
 #
 # Las migraciones Drizzle se aplican al arrancar el backend con DB_SYNC=true.
+
+x-public-url: &public_url https://localhost:8443
 
 services:
   postgres:
@@ -20,7 +28,8 @@ services:
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-transcendence}
       POSTGRES_DB: ${POSTGRES_DB:-transcendence}
     ports:
-      - "5432:5432"
+      # Solo desde esta máquina (para inspeccionar la BD), nunca desde la red.
+      - "127.0.0.1:5432:5432"
     volumes:
       - pgdata:/var/lib/postgresql/data
       # Stub de auth (roles + auth.users + auth.uid()) para que las
@@ -54,11 +63,12 @@ services:
       DB_SYNC: "true"
       SUPABASE_URL: ${SUPABASE_URL}
       SUPABASE_ANON_KEY: ${SUPABASE_ANON_KEY}
-      SUPABASE_SERVICE_ROLE_KEY: ${SUPABASE_SERVICE_ROLE_KEY:-}
-      CORS_ORIGIN: ${CORS_ORIGIN:-http://localhost:5500}
-      FRONTEND_URL: ${FRONTEND_URL:-http://localhost:5500}
-    ports:
-      - "3000:3000"
+      # SUPABASE_SERVICE_ROLE_KEY llega por env_file solo si está en el .env.
+      # No se fija aquí: vacía ("") el backend la rechaza y no arranca.
+      CORS_ORIGIN: *public_url
+      FRONTEND_URL: *public_url
+    expose:
+      - "3000"
     depends_on:
       postgres:
         condition: service_healthy
@@ -77,8 +87,10 @@ services:
       context: ./frontend
       dockerfile: Dockerfile
       args:
-        NEXT_PUBLIC_API_URL: ${NEXT_PUBLIC_API_URL:-http://localhost:3000}
-        NEXT_PUBLIC_SITE_URL: ${NEXT_PUBLIC_SITE_URL:-http://localhost:5500}
+        # Mismo origen que la web: los WebSockets salen como wss://…/api/chat
+        # y wss://…/api/race, y el proxy los manda al backend.
+        NEXT_PUBLIC_API_URL: *public_url
+        NEXT_PUBLIC_SITE_URL: *public_url
         NEXT_PUBLIC_GOOGLE_CLIENT_ID: ${NEXT_PUBLIC_GOOGLE_CLIENT_ID:-}
     container_name: transcendence-frontend
     restart: unless-stopped
@@ -92,11 +104,11 @@ services:
       # pública NEXT_PUBLIC_API_URL sigue siendo la del navegador.
       BACKEND_API_URL: http://backend:3000
       SESSION_SECRET: ${SESSION_SECRET}
-      NEXT_PUBLIC_API_URL: ${NEXT_PUBLIC_API_URL:-http://localhost:3000}
-      NEXT_PUBLIC_SITE_URL: ${NEXT_PUBLIC_SITE_URL:-http://localhost:5500}
+      NEXT_PUBLIC_API_URL: *public_url
+      NEXT_PUBLIC_SITE_URL: *public_url
       NEXT_PUBLIC_GOOGLE_CLIENT_ID: ${NEXT_PUBLIC_GOOGLE_CLIENT_ID:-}
-    ports:
-      - "5500:5500"
+    expose:
+      - "5500"
     depends_on:
       backend:
         condition: service_healthy
@@ -106,6 +118,23 @@ services:
       timeout: 5s
       retries: 5
       start_period: 60s
+    networks:
+      - app
+
+  proxy:
+    build:
+      context: ./proxy
+      dockerfile: Dockerfile
+    container_name: transcendence-proxy
+    restart: unless-stopped
+    ports:
+      - "8443:443"
+      - "8080:80"
+    depends_on:
+      frontend:
+        condition: service_healthy
+      backend:
+        condition: service_healthy
     networks:
       - app
 
