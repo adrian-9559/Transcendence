@@ -155,14 +155,14 @@ Notes worth remembering:
 
 | Table | Key fields | Relations |
 |---|---|---|
-| `profiles` | user id, display name, avatar (generated or photo URL), theme, level | 1–1 with Supabase `auth.users` |
-| `friendships` | requester, addressee, status (`pending`/`accepted`) | user ↔ user |
-| `groups` | name, creator | has many members/messages |
-| `group_members` | group, user | group ↔ user (M:N) |
-| `messages` | sender, group (nullable for DMs), body, sent-at | belongs to group/user |
-| `achievements` | code (PK), title, description, tiers, unit, scope, mode, metric | catalog (seeded) |
-| `achievement_progress` | user + code (PK), value | user ↔ achievement |
-| `matches` | user, mode (`landing`/`race`), score, speeds, distance, fuel, outcome, time | belongs to user |
+| [`profiles`](database/tablas/profiles.md) | user id, display name, avatar (generated or photo URL), theme, level | 1–1 with Supabase `auth.users` |
+| [`friendships`](database/tablas/friendships.md) | requester, addressee, status (`pending`/`accepted`) | user ↔ user |
+| [`groups`](database/tablas/groups.md) | name, creator | has many members/messages |
+| [`group_members`](database/tablas/group-members.md) | group, user | group ↔ user (M:N) |
+| [`messages`](database/tablas/messages.md) | sender, group (nullable for DMs), body, sent-at | belongs to group/user |
+| [`achievements`](database/tablas/achievements.md) | code (PK), title, description, tiers, unit, scope, mode, metric | catalog (seeded) |
+| [`achievement_progress`](database/tablas/achievement-progress.md) | user + code (PK), value | user ↔ achievement |
+| [`matches`](database/tablas/matches.md) | user, mode (`landing`/`race`), score, speeds, distance, fuel, outcome, time | belongs to user |
 
 Full database documentation lives in [`database/`](database/README.md) (index with the table map, the 0000–0006 migration table and the database rules): one ficha per table — [profiles](database/tablas/profiles.md), [friendships](database/tablas/friendships.md), [groups](database/tablas/groups.md), [group_members](database/tablas/group-members.md), [messages](database/tablas/messages.md), [achievements](database/tablas/achievements.md), [achievement_progress](database/tablas/achievement-progress.md), [matches](database/tablas/matches.md) — with columns, keys, RLS, who reads/writes and gotchas; plus the flows between tables: [auth & profile](database/flujos/auth-y-perfil.md), [matches → achievements → leaderboard](database/flujos/partidas-logros-ranking.md), [race](database/flujos/carrera.md) and [chat & friendships](database/flujos/chat-y-amistades.md).
 
