@@ -256,6 +256,25 @@ Classic references: Next.js and React documentation, Express, Drizzle ORM, Supab
 
 **Use of AI**: OpenCode (Muse) and Muse were used as coding assistants for repetitive implementation, refactoring ideas, test scaffolding and documentation drafts (a small number of Git commits carry those identities). Every AI-assisted change was reviewed, understood, tested and is explainable by the team members who merged it; no module depends on code the team cannot explain.
 
+## Licenses
+
+Team-authored code in **all three repositories** (parent,
+`frontend/`, `backend/`) is released under the **MIT License**
+since 23/12/2026 — see the `LICENSE` file at each repo root
+(© 2026 idiaz-ca, adiescr, agarcia, simgarci). MIT was chosen
+because it is short, compatible with the MIT/ISC pieces already
+inside the codebase, and carries no copyleft that would
+complicate distributing the Unity WebGL build.
+
+That only covers the team's own code. Third-party pieces keep
+their own terms: npm dependencies (MIT/ISC/Apache-2.0 — see
+each `package.json`), the Google Fonts families (SIL OFL 1.1),
+the MIT-adapted Bencho components and pixelarticons set, and
+the Unity engine/build (Unity Personal terms). The full map
+for the frontend is in
+[`frontend/docs/LICENCIAS.md`](frontend/docs/LICENCIAS.md);
+the same principles apply in the backend.
+
 ## Known Limitations
 
 - Race rooms and chat presence are in-memory on a single instance; restarting the backend ends live races (the server applies the disconnect rules).
